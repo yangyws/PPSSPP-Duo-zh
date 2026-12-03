@@ -1,7 +1,28 @@
+import java.util.Properties
+
 plugins {
 	id("com.android.application")
 	id("com.google.protobuf")
 }
+
+val localProperties = Properties().apply {
+	val localPropertiesFile = rootProject.file("local.properties")
+	if (localPropertiesFile.isFile) {
+		localPropertiesFile.inputStream().use(::load)
+	}
+}
+
+fun signingProperty(name: String): String? =
+	System.getenv(name)?.takeIf { it.isNotBlank() }
+		?: localProperties.getProperty(name)?.takeIf { it.isNotBlank() }
+
+val androidKeystoreFile = signingProperty("ANDROID_KEYSTORE_FILE")
+val hasEnvOrLocalReleaseSigning = listOf(
+	androidKeystoreFile,
+	signingProperty("ANDROID_KEYSTORE_PASSWORD"),
+	signingProperty("ANDROID_KEY_ALIAS"),
+	signingProperty("ANDROID_KEY_PASSWORD"),
+).all { it != null }
 
 // Utility function used to get the git version
 // All the below replaces the following "gladed.androidgitversion" config:
@@ -100,7 +121,14 @@ android {
 		create("optimized") {
 			storeFile = file("debug.keystore")
 		}
-		if (project.hasProperty("RELEASE_STORE_FILE")) {
+		if (hasEnvOrLocalReleaseSigning) {
+			create("release") {
+				storeFile = rootProject.file(androidKeystoreFile!!)
+				storePassword = signingProperty("ANDROID_KEYSTORE_PASSWORD")
+				keyAlias = signingProperty("ANDROID_KEY_ALIAS")
+				keyPassword = signingProperty("ANDROID_KEY_PASSWORD")
+			}
+		} else if (project.hasProperty("RELEASE_STORE_FILE")) {
 			create("release") {
 				storeFile = file(project.property("RELEASE_STORE_FILE") as String)
 				storePassword = project.property("RELEASE_STORE_PASSWORD") as String
@@ -144,24 +172,25 @@ android {
 		}
 	}
 	buildTypes {
+		val hasReleaseSigning = hasEnvOrLocalReleaseSigning || project.hasProperty("RELEASE_STORE_FILE")
 		getByName("debug") {
 			isDefault = true
 			isMinifyEnabled = false
 			isJniDebuggable = true
-			signingConfig = signingConfigs.getByName("debug")
+			signingConfig = if (hasReleaseSigning) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
 		}
 		create("optimized") {
 			isMinifyEnabled = false
 			isJniDebuggable = true
-			signingConfig = signingConfigs.getByName("debug")
+			signingConfig = if (hasReleaseSigning) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
 		}
 		getByName("release") {
 			isMinifyEnabled = false
-			if (project.hasProperty("RELEASE_STORE_FILE")) {
-				println("RELEASE_STORE_FILE is set. Using as signing config.")
+			if (hasReleaseSigning) {
+				println("Release keystore is set. Using as signing config.")
 				signingConfig = signingConfigs.getByName("release")
 			} else {
-				println("WARNING: RELEASE_STORE_FILE is missing. Release builds will be unusable.")
+				println("WARNING: Release keystore is missing. Release builds will be unusable.")
 			}
 		}
 	}
