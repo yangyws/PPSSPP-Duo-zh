@@ -11,9 +11,11 @@ ones run at about half speed (GTA LCS: 56% vs 100% in the same scene on the AYN 
 ## Architecture
 
 ```
-PpssppActivity ── DuoManager ── DuoPresentation (android.app.Presentation on the 2nd display)
-                     │              ├─ tab bar (one tab per mod) + settings page
-                     │              └─ active DuoMod (Android views)
+PpssppActivity ── DuoManager ── DuoPresentation (Presentation on the 2nd display)
+                     │          or DuoScreenActivity (display 0, when the game is on the other one)
+                     │              └─ DuoScreen
+                     │                   ├─ tab bar (one tab per mod) + settings page
+                     │                   └─ active DuoMod (Android views)
                      └─ DuoDisplayPicker
 DuoNative (JNI) ── android/jni/DuoBridge.cpp ── DuoBridge_OnFrame() on the emu thread
 ```
@@ -27,18 +29,28 @@ DuoNative (JNI) ── android/jni/DuoBridge.cpp ── DuoBridge_OnFrame() on t
   is the bottom panel (Anbernic RG DS). `DuoManager.moveGameIfNeeded()` relaunches the
   `singleInstance` activity on the best other display with `ActivityOptions.setLaunchDisplayId()`
   (API 26+); the system reparents the task and recreates the activity there (the display change is
-  not in `configChanges`), which keeps the emulator running like a rotation does. The Presentation
-  then lands on display 0. The relaunch intent carries `EXTRA_MOVE_DISPLAY`, which `onNewIntent`
+  not in `configChanges`), which keeps the emulator running like a rotation does. The second
+  screen then goes to display 0, but not as a Presentation: the system only lets one onto a
+  display with `FLAG_PRESENTATION`, which display 0 never has (`show()` throws
+  `InvalidDisplayException`; that was the 0.13.0 bug, the second screen just went dark). It's
+  `DuoScreenActivity` instead, launched on display 0 in its own task (`taskAffinity`,
+  `excludeFromRecents`). Its window is focusable: launching it makes display 0 the top focused
+  display, and with no focusable window there a key press ANRs the app ("Application does not have
+  a focused window", seen on the Thor). It passes every key (Back too) and the gamepad's motion
+  events on to `PpssppActivity`. If Home or another app covers it, it finishes and `DuoManager` puts it
+  back after a second, at most 3 times until a display or setting changes. The relaunch intent carries `EXTRA_MOVE_DISPLAY`, which `onNewIntent`
   ignores. Turning the setting or the second screen off moves the game back to display 0. A move the
   system ignores isn't retried until the setting changes or a display comes or goes.
-- `DuoPresentation`: `FLAG_NOT_FOCUSABLE` so touching the second screen doesn't take input focus
+- `DuoScreen`: the second screen's content and the mod host (`DuoModContext`), in a window it
+  doesn't own (`DuoScreen.Host`: `DuoPresentation` or `DuoScreenActivity`). The window is
+  `FLAG_NOT_FOCUSABLE` so touching the second screen doesn't take input focus
   from the game (verified on the Thor: focus stays on display 0). Every mod callback is wrapped, a
   failing mod is logged and replaced by an error view.
 - `DuoBridge.cpp`: input from mods is queued and applied on the emu thread after `NativeFrame()`
   (through `ControlMapper::PSPKey`, so the pause menu etc. gate it like touch controls). Presses
   older than 0.5 s are dropped; releases never are. Status, button presses and memory watches are
   copied between frames, so the UI thread never reads live emulator state.
-- Master switch: `g_Config.bDualScreen` (Settings > System > "Use second screen"). Mod choices
+- Master switch: `g_Config.bDualScreen` (Settings > General > "Use second screen"). Mod choices
   live in SharedPreferences (`DuoSettings`): default mod, remembered mod per game, haptics,
   immersive mode, display, swap screens.
 - Immersive mode (on by default): a mod made for the running game (priority above 0) gets the

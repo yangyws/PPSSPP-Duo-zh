@@ -79,25 +79,28 @@ val gitVersionCode =
 		commitsSinceTag
 
 // PPSSPP Duo version. Bump both for every release.
-val duoVersionName = "0.13.0"
-val duoVersionCode = 21
+val duoVersionName = "0.14.0"
+val duoVersionCode = 22
 // Upstream PPSSPP version we're based on (Duo's own tags are "duo-v*", so they don't interfere).
 val duoUpstreamBase = providers.git("merge-base", "HEAD", "origin/master")
 val duoUpstreamVersion = providers.git("describe", "--tags", "--match", "v*", duoUpstreamBase.ifEmpty { "HEAD" })
 	.ifEmpty { duoUpstreamBase.take(8) }.ifEmpty { "unknown" }
 
 dependencies {
-	// 1.6.1 is the newest version we can use that won't complain about minSdk version,
-	// and also doesn't collide kotlin versions with com.gladed.androidgitversion.
-	// Will replace with a different plugin soon.
+	// appcompat 1.8.0 and later need minSdk 23.
 	implementation("androidx.appcompat:appcompat:1.7.1")
 	implementation("androidx.documentfile:documentfile:1.1.0")
-	implementation("com.google.protobuf:protobuf-javalite:4.35.1")
+	// Keep the runtime and protoc versions in step.
+	implementation("com.google.protobuf:protobuf-javalite:4.36.2")
+	// Leak detection for debug builds, opt-in since its heap dumps freeze the app: ./gradlew -PleakCanary ...
+	if (project.hasProperty("leakCanary")) {
+		debugImplementation("com.squareup.leakcanary:leakcanary-android:2.14")
+	}
 }
 
 protobuf {
 	protoc {
-		artifact = "com.google.protobuf:protoc:3.25.3"
+		artifact = "com.google.protobuf:protoc:4.36.2"
 	}
 
 	generateProtoTasks {
@@ -228,6 +231,8 @@ android {
 		// copy of normal/res).
 		create("duo") {
 			res.directories.add("duo/res")
+			// Merged into the main manifest: DuoScreenActivity.
+			manifest.srcFile("duo/AndroidManifest.xml")
 		}
 	}
 	productFlavors {
@@ -260,7 +265,6 @@ android {
 			dimension = "variant"
 			externalNativeBuild {
 				cmake {
-					// **FIXED**: Using simple "listOf"
 					arguments.addAll(listOf(
 						"-DANDROID=true",
 						"-DANDROID_PLATFORM=android-21",

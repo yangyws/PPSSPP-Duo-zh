@@ -1,4 +1,4 @@
-**English** | [台灣繁體中文](README.md)
+[繁體中文 (台灣)](README.md) | [English](README.en.md)
 
 <p align="center">
   <img src="docs/images/duo/logo.png" width="160" alt="PPSSPP Duo logo">
@@ -89,7 +89,7 @@ game to the top.
 3. Start a game. The second screen turns on by itself on dual-screen devices; on a single-screen
    phone the app works like plain PPSSPP.
 
-The second screen can be turned off in **Settings → System → Use second screen**, or with the
+The second screen can be turned off in **Settings → General → Use second screen**, or with the
 button at the bottom of its own settings page.
 
 ## Building

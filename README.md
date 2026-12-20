@@ -1,4 +1,6 @@
-[English](README.en.md) | **台灣繁體中文**
+[繁體中文 (台灣)](README.md) | [English](README.en.md)
+
+[English](README.md) | **台灣繁體中文**
 
 <p align="center">
   <img src="docs/images/duo/logo.png" width="160" alt="PPSSPP Duo 標誌">
@@ -72,7 +74,7 @@ PPSSPP Duo 是 [**PPSSPP**](https://github.com/hrydgard/ppsspp) 的分支，原�
 2. 安裝 APK，不會覆蓋原本的一般版 PPSSPP。
 3. 啟動遊戲。在雙螢幕裝置上第二螢幕會自動開啟；在單螢幕手機上則與一般版 PPSSPP 相同。
 
-可在 **設定 → 系統 → 使用第二螢幕** 或第二螢幕設定頁底部的按鈕關閉第二螢幕。
+可在 **設定 → 一般 → 使用第二螢幕** 或第二螢幕設定頁底部的按鈕關閉第二螢幕。
 
 ## 自行建置
 
