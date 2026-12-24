@@ -18,7 +18,7 @@
     <string name="duo_setting_swap_screens">互換螢幕</string>
     <string name="duo_setting_swap_screens_desc">將遊戲顯示於第二螢幕，並將此畫面顯示於主螢幕。適用於主螢幕在下的裝置（如 Anbernic RG DS）</string>
     <string name="duo_turn_off">關閉第二螢幕</string>
-    <string name="duo_turn_off_hint">可在 PPSSPP 的「設定 → 系統 → 使用第二螢幕（雙螢幕裝置）」重新開啟。</string>
+    <string name="duo_turn_off_hint">可在 PPSSPP 的「設定 → 一般 → 使用第二螢幕（雙螢幕裝置）」重新開啟。</string>
 
     <string name="duo_mod_dashboard">儀表板</string>
     <string name="duo_mod_dashboard_desc">遊戲資訊、即時存檔、速度與其他快捷操作</string>
